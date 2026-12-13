@@ -19,7 +19,7 @@ public sealed class UsersController(UserStore store) : ControllerBase
     }
 
     [HttpPost]
-    public ActionResult<User> Create(UserInput input)
+    public ActionResult<User> Create(UserRequest input)
     {
         var clean = Normalize(input);
         if (!ValidateNormalized(clean)) return ValidationProblem(ModelState);
@@ -29,7 +29,7 @@ public sealed class UsersController(UserStore store) : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    public ActionResult<User> Update(int id, UserInput input)
+    public ActionResult<User> Update(int id, UserRequest input)
     {
         var clean = Normalize(input);
         if (!ValidateNormalized(clean)) return ValidationProblem(ModelState);
@@ -46,10 +46,10 @@ public sealed class UsersController(UserStore store) : ControllerBase
         return NoContent();
     }
 
-    private static UserInput Normalize(UserInput input) => new()
+    private static UserInput Normalize(UserRequest input) => new()
     {
-        Name = input.Name.Trim(),
-        Email = input.Email.Trim().ToLowerInvariant()
+        Name = input.Name?.Trim() ?? string.Empty,
+        Email = input.Email?.Trim().ToLowerInvariant() ?? string.Empty
     };
 
     private bool ValidateNormalized(UserInput input)

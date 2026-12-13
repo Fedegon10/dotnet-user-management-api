@@ -4,6 +4,13 @@ namespace UserManagement.Api;
 
 public sealed record User(int Id, string Name, string Email);
 
+// Raw JSON input is normalized before data-annotation validation.
+public sealed class UserRequest
+{
+    public string? Name { get; init; }
+    public string? Email { get; init; }
+}
+
 public sealed class UserInput
 {
     [Required, StringLength(100, MinimumLength = 2)]

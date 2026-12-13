@@ -1,4 +1,5 @@
 """Run against a fresh local API: python3 tests/smoke.py."""
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import urllib.request
@@ -25,8 +26,11 @@ def expect(method, path, payload, status):
 
 expect("GET", "", None, 200)
 expect("POST", "", {"name": "", "email": "bad"}, 400)
+expect("POST", "", {"name": None, "email": None}, 400)
+expect("POST", "", {}, 400)
 expect("POST", "", {"name": "  A  ", "email": "a@example.com"}, 400)
-user = expect("POST", "", {"name": "Alice Example", "email": "alice@example.com"}, 201)
+user = expect("POST", "", {"name": "  Alice Example  ", "email": "  ALICE@example.com  "}, 201)
+assert user["email"] == "alice@example.com"
 path = "/" + str(user["id"])
 assert expect("GET", path, None, 200)["name"] == "Alice Example"
 assert any(u["id"] == user["id"] for u in expect("GET", "", None, 200))
@@ -40,4 +44,12 @@ expect("GET", path, None, 404)
 expect("PUT", path, {"name": "Alice", "email": "alice@example.com"}, 404)
 expect("DELETE", path, None, 404)
 expect("DELETE", "/" + str(other["id"]), None, 204)
-print("All CRUD, validation, conflict, and missing-user smoke tests passed.")
+# Two concurrent creates with the same email must result in one success and one conflict.
+with ThreadPoolExecutor(max_workers=2) as executor:
+    results = list(executor.map(
+        lambda _: request("POST", "", {"name": "Concurrent User", "email": "race@example.com"}),
+        range(2)))
+assert sorted(status for status, _ in results) == [201, 409], results
+created = next(body for status, body in results if status == 201)
+expect("DELETE", "/" + str(created["id"]), None, 204)
+print("All CRUD, validation, conflict, concurrency, and missing-user smoke tests passed.")
