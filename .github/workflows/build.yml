@@ -1,0 +1,27 @@
+name: Build and smoke test
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet build
+      - name: Run API and smoke test
+        shell: bash
+        run: |
+          set -e
+          dotnet run --no-build --urls http://localhost:5080 > api.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat api.log' EXIT
+          for i in {1..30}; do
+            if curl -fs http://localhost:5080/api/users >/dev/null; then break; fi
+            sleep 1
+          done
+          python3 tests/smoke.py

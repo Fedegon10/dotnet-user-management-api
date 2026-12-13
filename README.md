@@ -1,2 +1,46 @@
-# dotnet-user-management-api
-ASP.NET Core educational user management API with CRUD, validation, and request logging middleware.
+# User Management API
+
+An educational ASP.NET Core 8 REST API demonstrating user management, validation, dependency injection and custom middleware. The data is stored in memory, so it resets whenever the server restarts. It is a local learning example, not a production service.
+
+## Getting started
+
+Requirements: .NET 8 SDK; Python 3 for the optional smoke test.
+
+```sh
+dotnet build
+dotnet run --urls http://localhost:5080
+```
+
+## API endpoints
+
+| Method | Route | Outcome |
+| --- | --- | --- |
+| GET | /api/users | 200: list all users |
+| GET | /api/users/{id} | 200 or 404 |
+| POST | /api/users | 201, 400 or 409 |
+| PUT | /api/users/{id} | 200, 400, 404 or 409 |
+| DELETE | /api/users/{id} | 204 or 404 |
+
+Create a user:
+
+```sh
+curl -i -X POST http://localhost:5080/api/users \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Alice Example","email":"alice@example.com"}'
+```
+
+## Validation and debugging
+
+The controller uses data annotations to reject missing or malformed input, and revalidates trimmed fields. The store checks email uniqueness atomically, including during updates, and returns a conflict for duplicate emails. Invalid requests return 400; nonexistent IDs return 404. A singleton in-memory store uses locks to protect concurrent requests.
+
+The logging middleware records each request method, route template, HTTP status and elapsed milliseconds. It does not log request bodies or credentials. Exception handling returns standardized problem details.
+
+To check the implementation, start a fresh API instance, then run:
+
+```sh
+python3 tests/smoke.py
+```
+
+The script covers successful CRUD, invalid input, duplicate email, normalization, and missing records. Review console logs to verify middleware timing and status output.
+
+This is an AI-assisted educational reference implementation; review and understand the source before using it for coursework. No real user data is included.
